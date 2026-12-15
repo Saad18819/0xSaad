@@ -56,6 +56,10 @@ a{color:var(--g);text-decoration:none}
 </div>
 <div id="grant"><div class="stamp">ACCESS GRANTED</div><p>CLEARANCE: VISITOR &nbsp;//&nbsp; OPENING DOSSIER...</p></div>
 
+<div id="gate" role="button" tabindex="0" aria-label="Press any key to authenticate">
+  <div class="gprompt"><div class="gl">SK-SECURE // RESTRICTED TERMINAL</div><div class="gp">&gt; AUTHENTICATE: <span class="gk">PRESS ANY KEY</span><span class="gt">TAP THE SCREEN</span><span class="cur"></span></div></div>
+</div>
+
 <!-- HEADER -->
 <style>
 header.top{position:sticky;top:0;z-index:20;background:rgba(3,5,4,.88);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
@@ -406,6 +410,14 @@ body{-webkit-text-size-adjust:100%}
  .photo{width:min(320px,100%);max-width:none;margin:0 auto}
 }
 </style>
+<style>
+.gprompt{width:min(560px,100%);text-align:left}
+.gl{color:var(--mut);font-size:12px;letter-spacing:.2em;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:18px}
+.gp{color:var(--g);font-size:clamp(13px,3.7vw,22px);letter-spacing:.06em;text-shadow:0 0 10px rgba(0,255,102,.5)}
+.gp .gt{display:none}
+@media(hover:none){.gp .gk{display:none}.gp .gt{display:inline}}
+#gate{cursor:pointer}
+</style>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)};
@@ -480,17 +492,21 @@ function run(i){
  var k=0;(function t(){if(done)return;s.textContent=l[0].slice(0,++k);if(k%3===0&&l[1]!=='r')blip();if(k<l[0].length)setTimeout(t,l[1]==='r'?18:9);else{pb.style.width=((i+1)/lines.length*100)+'%';setTimeout(function(){run(i+1)},i===6?700:230)}})();
 }
 document.body.style.overflow='hidden';
-// intro plays straight away; sound switches on at the visitor's first tap, click or key (browser rule)
+// intro starts on the first key press or tap, which also unlocks the sound
 initAudio();
-var evs=['pointerdown','touchend','keydown','click'];
-function unlock(){
- if(!AC)return;
- var p=AC.resume();
- var ok=function(){if(AC.state==='running'){drone();evs.forEach(function(ev){removeEventListener(ev,unlock,true)})}};
- if(p&&p.then)p.then(ok,function(){});else ok();
+var started=false,pending=false,evs=['pointerdown','touchend','keydown','click'];
+function startIntro(){
+ started=true;evs.forEach(function(ev){removeEventListener(ev,begin,true)});
+ drone();uiClick();$('#gate').classList.add('hide');
+ if(reduce){finish()}else{run(0)}
 }
-if(AC){if(AC.state==='running'){drone()}else{evs.forEach(function(ev){addEventListener(ev,unlock,true)})}}
-if(reduce){finish()}else{run(0)}
+function begin(){
+ if(started||pending)return;
+ if(!AC){startIntro();return}
+ pending=true;var p;try{p=AC.resume()}catch(e){}
+ Promise.resolve(p).then(function(){pending=false;if(AC.state==='running')startIntro()},function(){pending=false});
+}
+evs.forEach(function(ev){addEventListener(ev,begin,true)});
 $('#replay').onclick=function(){done=false;log.innerHTML='';pb.style.width='0';$('#boot').classList.remove('done');$('#grant').classList.remove('on');document.body.style.overflow='hidden';scrollTo(0,0);uiClick();if(!reduce)run(0);else finish()};
 
 // typewriter roles
