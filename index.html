@@ -472,20 +472,22 @@ if(!reduce)setInterval(rain,60);
 // boot
 var lines=[
 ['> INITIALIZING SK-SECURE KERNEL ...','d'],
-['> ENCRYPTED LINK ESTABLISHED ........ [OK]',''],
+['> MOUNTING ENCRYPTED VOLUMES ........ [OK]',''],
+['> ROUTING VIA 3 ANONYMOUS RELAYS .... [OK]',''],
 ['> VISITOR VERIFIED. NO THREATS FOUND.',''],
-['> DECRYPTING DOSSIER: SAAD KHAN ..... [OK]','s']
+['> DECRYPTING DOSSIER: SAAD KHAN ......','s'],
+['> DECRYPTION COMPLETE ............... [OK]','']
 ];
 var done=false,log=$('#log'),pb=$('#pb');
 function finish(){if(done)return;done=true;$('#boot').classList.add('done');$('#grant').classList.remove('on');document.body.style.overflow='';$('#flash').classList.remove('on')}
-function grant(){if(done)return;$('#boot').classList.add('done');$('#grant').classList.add('on');grantSnd();setTimeout(finish,1000)}
+function grant(){if(done)return;$('#boot').classList.add('done');$('#grant').classList.add('on');grantSnd();setTimeout(finish,1300)}
 function run(i){
  if(done)return;
- if(i>=lines.length){setTimeout(grant,200);return}
+ if(i>=lines.length){setTimeout(grant,350);return}
  var l=lines[i],s=document.createElement('div');if(l[1])s.className=l[1];log.appendChild(s);
  if(l[1]==='s')tone(220,.8,'sine',.06,0,1100);
  if(l[1]==='w')beep();
- var k=0;(function t(){if(done)return;s.textContent=l[0].slice(0,++k);if(k%3===0&&l[1]!=='r')blip();if(k<l[0].length)setTimeout(t,l[1]==='r'?10:4);else{pb.style.width=((i+1)/lines.length*100)+'%';setTimeout(function(){run(i+1)},i===3?200:80)}})();
+ var k=0;(function t(){if(done)return;s.textContent=l[0].slice(0,++k);if(k%3===0&&l[1]!=='r')blip();if(k<l[0].length)setTimeout(t,l[1]==='r'?10:6);else{pb.style.width=((i+1)/lines.length*100)+'%';setTimeout(function(){run(i+1)},i===4?450:150)}})();
 }
 document.body.style.overflow='hidden';
 // intro starts on the first key press or tap, which also unlocks the sound
