@@ -494,17 +494,21 @@ function run(i){
 document.body.style.overflow='hidden';
 // intro starts on the first key press or tap, which also unlocks the sound
 initAudio();
-var started=false,pending=false,evs=['pointerdown','touchend','keydown','click'];
+var started=false,evs=['pointerdown','touchend','keydown','click'];
 function startIntro(){
- started=true;evs.forEach(function(ev){removeEventListener(ev,begin,true)});
+ if(started)return;started=true;
+ evs.forEach(function(ev){removeEventListener(ev,begin,true)});
  drone();uiClick();$('#gate').classList.add('hide');
  if(reduce){finish()}else{run(0)}
 }
-function begin(){
- if(started||pending)return;
+function begin(e){
+ if(started)return;
  if(!AC){startIntro();return}
- pending=true;var p;try{p=AC.resume()}catch(e){}
- Promise.resolve(p).then(function(){pending=false;if(AC.state==='running')startIntro()},function(){pending=false});
+ try{var bf=AC.createBuffer(1,1,22050),sr=AC.createBufferSource();sr.buffer=bf;sr.connect(AC.destination);sr.start(0)}catch(x){}
+ var p;try{p=AC.resume()}catch(x){}
+ if(p&&p.then)p.then(function(){if(AC.state==='running')startIntro()},function(){});
+ var t=e&&e.type;
+ if(t==='click'||t==='touchend'||t==='keydown'){setTimeout(startIntro,700)}
 }
 evs.forEach(function(ev){addEventListener(ev,begin,true)});
 $('#replay').onclick=function(){done=false;log.innerHTML='';pb.style.width='0';$('#boot').classList.remove('done');$('#grant').classList.remove('on');document.body.style.overflow='hidden';scrollTo(0,0);uiClick();if(!reduce)run(0);else finish()};
@@ -549,15 +553,16 @@ var mail=$('#mail');if(mail)mail.addEventListener('click',function(e){e.preventD
  var g=$('#gh'),tot=$('#ghtot'),note=$('#ghnote'),w=$('#ghw');
  function cell(l,t){var i=document.createElement('i');if(l==='e')i.className='e';else{if(l>0)i.className='l'+l;if(t)i.title=t}g.appendChild(i)}
  function fail(){$('#ghcard').style.display='none'}
- try{
+ function load(n){
   fetch('https://github-contributions-api.jogruber.de/v4/Saad18819?y=last').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
    var c=d.contributions;if(!c||!c.length)throw 0;
    g.innerHTML='';var off=new Date(c[0].date+'T00:00:00Z').getUTCDay();for(var k=0;k<off;k++)cell('e');
    var sum=0;c.forEach(function(x){sum+=x.count;cell(x.level,x.count+' contributions on '+x.date)});
    tot.textContent=((d.total&&d.total.lastYear)||sum)+' contributions in the last year';
-   $('#ghcard').style.display='';w.scrollLeft=w.scrollWidth;
-  }).catch(fail);
- }catch(e){fail()}
+   $('#ghcard').style.display='';$('#ghcard').classList.add('in');w.scrollLeft=w.scrollWidth;
+  }).catch(function(){if(n<2)setTimeout(function(){load(n+1)},2500);else fail()});
+ }
+ try{load(0)}catch(e){fail()}
 })();
 
 // mobile menu
